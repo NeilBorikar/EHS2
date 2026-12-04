@@ -1,25 +1,69 @@
+import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+
 from sklearn.preprocessing import StandardScaler
 from sklearn.ensemble import IsolationForest
 from sklearn.svm import OneClassSVM
 
-df = pd.DataFrame({"Amount": [100,120,150,110,130,140,160,180,200,170,150,190,120,5000,6000], "Frequency": [2,3,2,3,4,3,4,4,5,3,2,4,3,30,40]})
-X = StandardScaler().fit_transform(df)
-isolation = IsolationForest(contamination=0.15, random_state=42)
-svm = OneClassSVM(kernel="rbf", gamma="scale", nu=0.15)
-df["Isolation_Forest"] = isolation.fit_predict(X)
-df["OneClass_SVM"] = svm.fit_predict(X)
-print(df)
-print(df["Isolation_Forest"].value_counts())
-print(df["OneClass_SVM"].value_counts())
-print("Flagged transactions:\n", df[(df["Isolation_Forest"] == -1) | (df["OneClass_SVM"] == -1)])
-plt.scatter(df["Amount"], df["Frequency"], c=df["Isolation_Forest"])
+# Dataset
+data = pd.DataFrame({
+    'Amount': [
+        100,150,200,120,180,250,130,170,
+        220,160,140,190,5000,6000,10000
+    ],
+    'Frequency': [
+        2,3,2,1,3,4,2,3,4,2,1,3,15,18,25
+    ]
+})
+
+# Feature scaling
+scaler = StandardScaler()
+X = scaler.fit_transform(data)
+
+# Isolation Forest
+iso = IsolationForest(
+    contamination=0.2,
+    random_state=42
+)
+data['Isolation_Forest'] = iso.fit_predict(X)
+
+# One-Class SVM
+svm = OneClassSVM(
+    kernel='rbf',
+    gamma='scale',
+    nu=0.2
+)
+data['One_Class_SVM'] = svm.fit_predict(X)
+
+# Convert results
+# 1 = Normal, -1 = Anomaly
+print(data)
+
+print("\nIsolation Forest Anomalies:")
+print(data[data['Isolation_Forest'] == -1])
+
+print("\nOne-Class SVM Anomalies:")
+print(data[data['One_Class_SVM'] == -1])
+
+# Visualization
+plt.scatter(
+    data['Amount'],
+    data['Frequency'],
+    c=data['Isolation_Forest']
+)
+
 plt.xlabel("Transaction Amount")
 plt.ylabel("Transaction Frequency")
 plt.title("Isolation Forest Anomaly Detection")
 plt.show()
-plt.scatter(df["Amount"], df["Frequency"], c=df["OneClass_SVM"])
+
+plt.scatter(
+    data['Amount'],
+    data['Frequency'],
+    c=data['One_Class_SVM']
+)
+
 plt.xlabel("Transaction Amount")
 plt.ylabel("Transaction Frequency")
 plt.title("One-Class SVM Anomaly Detection")
